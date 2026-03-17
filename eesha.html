@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Message in the Stars</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:         #03060f;
+  --midnight:   #070d1c;
+  --gold:       #f5c842;
+  --gold-dim:   rgba(245,200,66,0.25);
+  --rose:       #f06fa0;
+  --teal:       #5de8d8;
+  --white:      #eef0f8;
+  --muted:      rgba(238,240,248,0.38);
+  --slot-line:  rgba(238,240,248,0.22);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+html,body{
+  width:100%;height:100%;
+  background:var(--bg);
+  color:var(--white);
+  font-family:'Space Mono',monospace;
+  overflow:hidden;
+  cursor:none;
+  user-select:none;
+}
+
+/* ─── Custom cursor ─────────────────── */
+#cur{
+  position:fixed;z-index:9999;pointer-events:none;
+  transform:translate(-50%,-50%);
+  transition:transform .12s ease;
+  will-change:transform;
+}
+#cur svg path{transition:fill .15s;}
+
+/* ─── Background star-field ─────────── */
+#bg-stars{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  overflow:hidden;
+}
+.bstar{
+  position:absolute;border-radius:50%;
+  background:white;
+  animation:twinkle var(--d) var(--delay) ease-in-out infinite alternate;
+}
+@keyframes twinkle{
+  0%  {opacity:.08;transform:scale(.8);}
+  100%{opacity:.9; transform:scale(1.3);}
+}
+
+/* ─── Aurora ────────────────────────── */
+#aurora{
+  position:fixed;top:0;left:0;width:100%;height:55%;
+  pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 40% at 20% 0%,rgba(93,232,216,.12) 0%,transparent 70%),
+    radial-gradient(ellipse 60% 30% at 80% 0%,rgba(240,111,160,.1)  0%,transparent 70%),
+    radial-gradient(ellipse 100% 50% at 50% 0%,rgba(245,200,66,.05)  0%,transparent 80%);
+  animation:aurora-drift 14s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift{
+  0%  {transform:scaleX(1)   translateX(0)   opacity:.9;}
+  50% {transform:scaleX(1.08)translateX(4%)  opacity:1;}
+  100%{transform:scaleX(.95) translateX(-3%) opacity:.85;}
+}
+
+/* ─── Screens wrapper ───────────────── */
+.screen{
+  position:fixed;inset:0;z-index:100;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  padding:20px;
+  background:rgba(3,6,15,.92);
+  backdrop-filter:blur(4px);
+}
+.screen.hidden{display:none;}
+.screen.fade-out{animation:fadeOut .7s ease forwards;}
+.screen.fade-in {animation:fadeIn  .7s ease forwards;}
+@keyframes fadeOut{to{opacity:0;pointer-events:none;}}
+@keyframes fadeIn {from{opacity:0;}to{opacity:1;}}
+
+/* ─── Start screen ──────────────────── */
+.s-eyebrow{
+  letter-spacing:.35em;font-size:.68rem;
+  color:var(--teal);text-transform:uppercase;
+  margin-bottom:22px;
+  animation:rise 1s ease both;
+}
+.s-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(2.6rem,6vw,5.2rem);
+  font-style:italic;font-weight:300;
+  color:var(--white);
+  line-height:1.15;
+  animation:rise 1s .15s ease both;
+}
+.s-title em{color:var(--gold);font-style:normal;font-weight:600;}
+.s-body{
+  max-width:420px;
+  color:var(--muted);
+  font-size:.78rem;line-height:2.1;
+  margin:28px auto 42px;
+  letter-spacing:.05em;
+  animation:rise 1s .3s ease both;
+}
+@keyframes rise{
+  from{opacity:0;transform:translateY(22px);}
+  to  {opacity:1;transform:translateY(0);}
+}
+
+.btn{
+  font-family:'Space Mono',monospace;
+  font-size:.78rem;letter-spacing:.3em;text-transform:uppercase;
+  padding:14px 42px;
+  background:transparent;
+  border:1px solid currentColor;
+  color:var(--gold);
+  cursor:pointer;
+  position:relative;overflow:hidden;
+  transition:box-shadow .3s,background .3s;
+  animation:rise 1s .45s ease both;
+}
+.btn::before{
+  content:'';
+  position:absolute;inset:0;
+  background:var(--gold-dim);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .35s ease;
+}
+.btn:hover::before{transform:scaleX(1);}
+.btn:hover{box-shadow:0 0 32px var(--gold-dim),0 0 60px rgba(245,200,66,.1);}
+
+.btn-rose{color:var(--rose);border-color:var(--rose);}
+.btn-rose::before{background:rgba(240,111,160,.2);}
+.btn-rose:hover{box-shadow:0 0 32px rgba(240,111,160,.25);}
+
+/* ─── Game HUD ──────────────────────── */
+#hud{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 28px;
+  border-bottom:1px solid rgba(255,255,255,.05);
+  pointer-events:none;
+}
+.hud-item{font-size:.75rem;letter-spacing:.25em;}
+#hud-timer{color:var(--teal);}
+#hud-timer.danger{color:var(--rose);animation:blink .6s ease infinite alternate;}
+@keyframes blink{from{opacity:1;}to{opacity:.5;}}
+#hud-score{color:var(--gold);}
+
+/* ─── Letter reveal row ─────────────── */
+#reveal-wrap{
+  position:fixed;
+  top:60px;left:0;right:0;z-index:50;
+  padding:18px 20px 10px;
+  pointer-events:none;
+  text-align:center;
+}
+#slots{
+  display:inline-flex;align-items:flex-end;
+  gap:4px;flex-wrap:wrap;justify-content:center;
+}
+.slot{
+  width:38px;height:52px;
+  border-bottom:1.5px solid var(--slot-line);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.9rem;font-style:italic;font-weight:400;
+  color:transparent;
+  position:relative;
+  transition:border-color .4s ease;
+}
+.slot-space{width:18px;border-bottom:none;}
+.slot.lit{
+  color:var(--gold);
+  border-color:rgba(245,200,66,.6);
+  text-shadow:0 0 18px var(--gold),0 0 40px rgba(245,200,66,.45);
+  animation:pop .55s cubic-bezier(.36,1.6,.5,1) both;
+}
+@keyframes pop{
+  0%  {transform:scale(1.7) translateY(-6px);opacity:0;}
+  70% {transform:scale(.92) translateY(2px); opacity:1;}
+  100%{transform:scale(1)   translateY(0);   opacity:1;}
+}
+
+/* ─── Progress bar ──────────────────── */
+#prog-wrap{
+  margin:8px auto 0;
+  width:min(300px,80vw);height:1.5px;
+  background:rgba(255,255,255,.08);
+  overflow:hidden;
+}
+#prog-bar{
+  height:100%;width:0%;
+  background:linear-gradient(to right,var(--teal),var(--gold));
+  transition:width .5s ease;
+  box-shadow:0 0 8px var(--gold);
+}
+
+#hint-txt{
+  margin-top:9px;
+  font-size:.62rem;letter-spacing:.35em;
+  color:rgba(238,240,248,.28);text-transform:uppercase;
+}
+
+/* ─── Game canvas ───────────────────── */
+#canvas{
+  position:fixed;inset:0;z-index:10;
+  display:block;width:100%;height:100%;
+}
+
+/* ─── Win screen ────────────────────── */
+#win-screen{background:rgba(3,6,15,.94);}
+#win-msg{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(3.5rem,9vw,8rem);
+  font-style:italic;font-weight:300;
+  line-height:1.1;
+  color:var(--gold);
+  text-shadow:
+    0 0 60px rgba(245,200,66,.55),
+    0 0 120px rgba(245,200,66,.2);
+  animation:grand-reveal 1.4s cubic-bezier(.16,1,.3,1) .3s both;
+}
+@keyframes grand-reveal{
+  0%  {opacity:0;transform:scale(.7) translateY(40px);}
+  100%{opacity:1;transform:scale(1)  translateY(0);}
+}
+#win-sub{
+  margin-top:18px;
+  letter-spacing:.45em;font-size:.68rem;
+  color:var(--muted);text-transform:uppercase;
+  animation:grand-reveal 1s ease 1.2s both;
+}
+#win-actions{
+  margin-top:50px;
+  display:flex;gap:16px;flex-wrap:wrap;justify-content:center;
+  animation:grand-reveal 1s ease 1.7s both;
+}
+
+/* ─── Fail screen ───────────────────── */
+#fail-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(2.5rem,6vw,4.5rem);
+  font-style:italic;font-weight:300;
+  color:var(--rose);
+  text-shadow:0 0 50px rgba(240,111,160,.4);
+  animation:rise .8s ease both;
+}
+#fail-sub{
+  color:var(--muted);letter-spacing:.25em;font-size:.72rem;
+  margin:14px 0 44px;text-transform:uppercase;
+  animation:rise .8s .15s ease both;
+}
+#fail-caught{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.6rem;font-style:italic;
+  color:var(--white);margin-bottom:38px;
+  animation:rise .8s .25s ease both;
+}
+
+/* ─── Floating hearts ───────────────── */
+.heart{
+  position:fixed;bottom:-60px;
+  pointer-events:none;z-index:300;
+  font-size:var(--sz);
+  animation:heart-rise var(--d) linear forwards;
+}
+@keyframes heart-rise{
+  0%  {transform:translateY(0)    rotate(var(--r)) scale(1)  ;opacity:1;}
+  80% {opacity:.9;}
+  100%{transform:translateY(-110vh)rotate(calc(var(--r)+180deg))scale(.6);opacity:0;}
+}
+
+/* ─── Firework particles ─────────────── */
+.fw{
+  position:fixed;pointer-events:none;z-index:280;
+  border-radius:50%;
+  animation:fw-fly var(--d) ease-out forwards;
+}
+@keyframes fw-fly{
+  0%  {transform:translate(0,0)scale(1);opacity:1;}
+  100%{transform:translate(var(--tx),var(--ty))scale(0);opacity:0;}
+}
+
+/* ─── Shooting star decoration ──────── */
+.shoot{
+  position:fixed;pointer-events:none;z-index:5;
+  width:120px;height:1px;
+  background:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.85));
+  animation:shoot-across var(--d) linear forwards;
+}
+@keyframes shoot-across{
+  0%  {transform:translateX(0) translateY(0);opacity:0;}
+  10% {opacity:1;}
+  100%{transform:translateX(400px) translateY(180px);opacity:0;}
+}
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<svg id="cur" width="28" height="28" viewBox="0 0 28 28">
+  <path id="cur-path"
+    d="M14 2 L17.5 10 L26 11 L20 17 L21.5 26 L14 22 L6.5 26 L8 17 L2 11 L10.5 10 Z"
+    fill="rgba(245,200,66,.75)" stroke="rgba(245,200,66,.4)" stroke-width=".5"/>
+</svg>
+
+<!-- Background layers -->
+<div id="bg-stars"></div>
+<div id="aurora"></div>
+
+<!-- Canvas (game rendering) -->
+<canvas id="canvas"></canvas>
+
+<!-- HUD (hidden until game starts) -->
+<div id="hud" style="display:none;">
+  <div class="hud-item" id="hud-timer">TIME <span id="t-val">60</span>s</div>
+  <div class="hud-item" id="hud-score">✦ <span id="s-val">0</span> / 10</div>
+</div>
+
+<!-- Letter reveal -->
+<div id="reveal-wrap" style="display:none;">
+  <div id="slots"></div>
+  <div id="prog-wrap"><div id="prog-bar"></div></div>
+  <div id="hint-txt">Catch the falling stars</div>
+</div>
+
+<!-- ─── START SCREEN ────────────────── -->
+<div id="start-screen" class="screen">
+  <div class="s-eyebrow">A secret hidden in the cosmos</div>
+  <div class="s-title">A <em>Message</em><br>in the Stars</div>
+  <div class="s-body">
+    Someone hid a secret across the galaxy.<br>
+    Stars are falling — each one carries<br>a letter of a hidden message.<br><br>
+    You have <strong style="color:var(--teal)">60 seconds</strong> to catch <strong style="color:var(--gold)">10 stars</strong><br>
+    and reveal what's written in the sky.
+  </div>
+  <button class="btn" id="btn-start">Begin ✦</button>
+</div>
+
+<!-- ─── WIN SCREEN ──────────────────── -->
+<div id="win-screen" class="screen hidden">
+  <div id="win-msg">I Love<br>Eesha</div>
+  <div id="win-sub">written in the stars &nbsp;✦&nbsp; always &amp; forever</div>
+  <div id="win-actions">
+    <button class="btn" id="btn-replay-win">Play Again</button>
+  </div>
+</div>
+
+<!-- ─── FAIL SCREEN ─────────────────── -->
+<div id="fail-screen" class="screen hidden">
+  <div id="fail-title">The Stars Faded…</div>
+  <div id="fail-sub">but the message lives in your heart</div>
+  <div id="fail-caught"></div>
+  <button class="btn btn-rose" id="btn-retry">Try Again ✦</button>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   CURSOR
+═══════════════════════════════════════ */
+const cur = document.getElementById('cur');
+const curPath = document.getElementById('cur-path');
+let mx = -100, my = -100;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cur.style.left = mx + 'px';
+  cur.style.top  = my + 'px';
+});
+document.addEventListener('mousedown', () => {
+  cur.style.transform = 'translate(-50%,-50%) scale(.7)';
+  curPath.setAttribute('fill','rgba(245,200,66,1)');
+});
+document.addEventListener('mouseup', () => {
+  cur.style.transform = 'translate(-50%,-50%) scale(1)';
+  curPath.setAttribute('fill','rgba(245,200,66,.75)');
+});
+
+/* ════════════════════════════════════════
+   BACKGROUND STAR-FIELD
+═══════════════════════════════════════ */
+(function buildBgStars(){
+  const field = document.getElementById('bg-stars');
+  for(let i=0;i<220;i++){
+    const s = document.createElement('div');
+    s.className = 'bstar';
+    const size = Math.random()*2+.5;
+    s.style.cssText = `
+      width:${size}px;height:${size}px;
+      left:${Math.random()*100}%;top:${Math.random()*100}%;
+      --d:${(Math.random()*3+2).toFixed(1)}s;
+      --delay:${(Math.random()*4).toFixed(1)}s;
+    `;
+    field.appendChild(s);
+  }
+})();
+
+/* Occasional shooting star */
+function launchShoot(){
+  const el = document.createElement('div');
+  el.className = 'shoot';
+  const dur = (Math.random()*600+500)+'ms';
+  el.style.cssText = `
+    left:${Math.random()*60}vw;
+    top:${Math.random()*40}vh;
+    --d:${dur};
+    transform:rotate(${Math.random()*20+15}deg);
+  `;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1200);
+}
+setInterval(launchShoot, 4500);
+setTimeout(launchShoot, 1200);
+
+/* ════════════════════════════════════════
+   GAME CONFIG
+═══════════════════════════════════════ */
+const MESSAGE     = 'I LOVE EESHA';
+const LETTERS     = MESSAGE.split('').filter(c=>c!==' '); // 10 letters
+const DURATION    = 60;
+const NEED        = LETTERS.length; // 10
+
+let canvas, ctx;
+let gameRunning   = false;
+let timeLeft      = DURATION;
+let lettersShown  = 0;
+let score         = 0;
+let stars         = [];
+let sparks        = [];
+let timerID       = null;
+let rafID         = null;
+let spawnTimer    = 0;
+let spawnInterval = 1600; // ms, speeds up over time
+let lastTS        = 0;
+
+/* ════════════════════════════════════════
+   LETTER SLOT SETUP
+═══════════════════════════════════════ */
+function buildSlots(){
+  const container = document.getElementById('slots');
+  container.innerHTML = '';
+  [...MESSAGE].forEach((ch,i)=>{
+    const d = document.createElement('div');
+    if(ch===' '){
+      d.className = 'slot slot-space';
+    } else {
+      d.className = 'slot';
+      d.textContent = ch;
+      d.id = `sl-${i}`;
+    }
+    container.appendChild(d);
+  });
+}
+
+function revealNext(){
+  let idx = 0;
+  for(let i=0;i<MESSAGE.length;i++){
+    if(MESSAGE[i]===' ') continue;
+    if(idx === lettersShown){
+      const el = document.getElementById(`sl-${i}`);
+      if(el){
+        el.classList.remove('lit'); // force reflow for re-animation
+        void el.offsetWidth;
+        el.classList.add('lit');
+      }
+      lettersShown++;
+      break;
+    }
+    idx++;
+  }
+  document.getElementById('prog-bar').style.width =
+    (lettersShown/NEED*100)+'%';
+  document.getElementById('s-val').textContent = lettersShown;
+
+  if(lettersShown >= NEED) triggerWin();
+}
+
+/* ════════════════════════════════════════
+   STAR CLASS
+═══════════════════════════════════════ */
+const STAR_COLORS = ['#f5c842','#f06fa0','#5de8d8','#b8a9f5','#ffffff'];
+
+class Star {
+  constructor(W,H){
+    this.W = W; this.H = H;
+    this.x = Math.random()*W;
+    this.y = -30;
+    this.ox = this.x; // wobble origin
+    this.r  = Math.random()*16+11;
+    this.spd= Math.random()*1.4+1.2;
+    this.rot = 0;
+    this.rotSpd = (Math.random()-.5)*.04;
+    this.wobT = Math.random()*Math.PI*2;
+    this.wobSpd = Math.random()*.025+.015;
+    this.wobAmp = Math.random()*28+12;
+    this.col = STAR_COLORS[Math.floor(Math.random()*STAR_COLORS.length)];
+    this.glow = 0;
+    this.op = 0;
+    this.alive = true;
+    this.caught= false;
+    this.catchAnim = 0; // 0→1 for catch explosion
+  }
+  update(dt){
+    if(this.caught){
+      this.catchAnim += dt/300;
+      if(this.catchAnim>=1) this.alive=false;
+      return;
+    }
+    this.y += this.spd * (dt/16);
+    this.wobT += this.wobSpd * (dt/16);
+    this.x = this.ox + Math.sin(this.wobT)*this.wobAmp;
+    this.rot += this.rotSpd * (dt/16);
+    this.glow += dt/40;
+    if(this.op<1) this.op = Math.min(1,this.op + dt/300);
+    if(this.y > this.H+40) this.alive=false;
+  }
+  draw(ctx){
+    ctx.save();
+    ctx.globalAlpha = this.op;
+    if(this.caught){
+      const t = this.catchAnim;
+      ctx.globalAlpha = Math.max(0,1-t*2);
+      ctx.translate(this.x,this.y);
+      ctx.scale(1+t*2,1+t*2);
+      ctx.shadowBlur = 30;
+      ctx.shadowColor = this.col;
+      drawStar5(ctx,0,0,this.r*.4,this.r,this.rot,this.col);
+      ctx.restore();
+      return;
+    }
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rot);
+
+    // Outer glow
+    const g2 = ctx.createRadialGradient(0,0,0,0,0,this.r*2.8);
+    g2.addColorStop(0, hexA(this.col,.35));
+    g2.addColorStop(1,'transparent');
+    ctx.fillStyle = g2;
+    ctx.beginPath();
+    ctx.arc(0,0,this.r*2.8,0,Math.PI*2);
+    ctx.fill();
+
+    // Inner glow
+    const g1 = ctx.createRadialGradient(0,0,0,0,0,this.r*1.4);
+    g1.addColorStop(0, hexA(this.col,.65));
+    g1.addColorStop(1,'transparent');
+    ctx.fillStyle = g1;
+    ctx.beginPath();
+    ctx.arc(0,0,this.r*1.4,0,Math.PI*2);
+    ctx.fill();
+
+    // Star shape
+    ctx.shadowBlur = 18 + Math.sin(this.glow)*8;
+    ctx.shadowColor = this.col;
+    drawStar5(ctx,0,0,this.r*.42,this.r,0,this.col);
+
+    ctx.restore();
+  }
+  hit(px,py){ // click detection
+    const dx=this.x-px, dy=this.y-py;
+    return Math.hypot(dx,dy) < this.r*1.8 && !this.caught;
+  }
+}
+
+function drawStar5(ctx,cx,cy,inner,outer,rot,color){
+  const spikes=5, step=Math.PI/spikes;
+  let angle = rot - Math.PI/2;
+  ctx.beginPath();
+  for(let i=0;i<spikes*2;i++){
+    const R = i%2===0 ? outer : inner;
+    ctx.lineTo(cx+Math.cos(angle)*R, cy+Math.sin(angle)*R);
+    angle += step;
+  }
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function hexA(hex,a){
+  // parse #rrggbb → rgba
+  const r=parseInt(hex.slice(1,3),16);
+  const g=parseInt(hex.slice(3,5),16);
+  const b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/* ════════════════════════════════════════
+   SPARK PARTICLE
+═══════════════════════════════════════ */
+class Spark {
+  constructor(x,y,col){
+    this.x=x;this.y=y;this.col=col;
+    const angle=Math.random()*Math.PI*2;
+    const spd = Math.random()*7+3;
+    this.vx=Math.cos(angle)*spd;
+    this.vy=Math.sin(angle)*spd-3;
+    this.life=1;
+    this.sz=Math.random()*4+2;
+    this.decay = Math.random()*.025+.018;
+    this.grav=.25;
+  }
+  update(dt){
+    const f=dt/16;
+    this.x+=this.vx*f; this.y+=this.vy*f;
+    this.vy+=this.grav*f;
+    this.life-=this.decay*f;
+    this.sz*=.975;
+  }
+  draw(ctx){
+    ctx.save();
+    ctx.globalAlpha=Math.max(0,this.life);
+    ctx.shadowBlur=6;ctx.shadowColor=this.col;
+    ctx.fillStyle=this.col;
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,this.sz,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* ════════════════════════════════════════
+   GAME LOOP
+═══════════════════════════════════════ */
+function loop(ts){
+  if(!gameRunning) return;
+  const dt = lastTS ? Math.min(ts-lastTS,50) : 16;
+  lastTS = ts;
+
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // spawn stars
+  spawnTimer += dt;
+  if(spawnTimer >= spawnInterval){
+    spawnTimer = 0;
+    stars.push(new Star(W,H));
+    if(spawnInterval > 750) spawnInterval = Math.max(750, spawnInterval-12);
+  }
+
+  // update & draw stars
+  stars.forEach(s=>s.update(dt));
+  stars = stars.filter(s=>s.alive);
+  stars.forEach(s=>s.draw(ctx));
+
+  // update & draw sparks
+  sparks.forEach(s=>s.update(dt));
+  sparks = sparks.filter(s=>s.life>0);
+  sparks.forEach(s=>s.draw(ctx));
+
+  rafID = requestAnimationFrame(loop);
+}
+
+/* ════════════════════════════════════════
+   CLICK HANDLING
+═══════════════════════════════════════ */
+function handleCanvasClick(e){
+  if(!gameRunning) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width/rect.width;
+  const scaleY = canvas.height/rect.height;
+  const px = (e.clientX-rect.left)*scaleX;
+  const py = (e.clientY-rect.top)*scaleY;
+
+  for(let i=stars.length-1;i>=0;i--){
+    const s = stars[i];
+    if(s.hit(px,py)){
+      s.caught = true;
+      // spawn sparks
+      for(let j=0;j<24;j++) sparks.push(new Spark(s.x,s.y,s.col));
+      score++;
+      revealNext();
+      triggerCanvasShake();
+      break;
+    }
+  }
+}
+
+function triggerCanvasShake(){
+  canvas.style.transform='translate(3px,-3px)';
+  setTimeout(()=>canvas.style.transform='translate(-3px,3px)',50);
+  setTimeout(()=>canvas.style.transform='',100);
+}
+
+/* ════════════════════════════════════════
+   TIMER
+═══════════════════════════════════════ */
+function startTimer(){
+  timeLeft = DURATION;
+  updateTimerUI();
+  timerID = setInterval(()=>{
+    timeLeft--;
+    updateTimerUI();
+    if(timeLeft<=10) document.getElementById('hud-timer').classList.add('danger');
+    if(timeLeft<=0){
+      clearInterval(timerID);
+      if(lettersShown<NEED) triggerFail();
+    }
+  },1000);
+}
+
+function updateTimerUI(){
+  document.getElementById('t-val').textContent = timeLeft;
+}
+
+/* ════════════════════════════════════════
+   WIN
+═══════════════════════════════════════ */
+function triggerWin(){
+  gameRunning = false;
+  clearInterval(timerID);
+  cancelAnimationFrame(rafID);
+
+  setTimeout(()=>{
+    document.getElementById('win-screen').classList.remove('hidden');
+    document.getElementById('win-screen').classList.add('fade-in');
+    // spawn hearts
+    for(let i=0;i<35;i++) setTimeout(spawnHeart,i*180);
+    // fireworks
+    for(let i=0;i<8;i++) setTimeout(spawnFirework,400+i*300);
+  },600);
+}
+
+function spawnHeart(){
+  const el=document.createElement('div');
+  el.className='heart';
+  const emojis=['❤️','💖','✨','💫','⭐','💝','🌟'];
+  el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+  const sz=(Math.random()*1.5+.9).toFixed(2);
+  const d=(Math.random()*5+5).toFixed(1);
+  const r=((Math.random()-.5)*40).toFixed(1);
+  el.style.cssText=`left:${Math.random()*100}vw;--sz:${sz}rem;--d:${d}s;--r:${r}deg;`;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),parseFloat(d)*1000+500);
+}
+
+function spawnFirework(){
+  const cx=Math.random()*window.innerWidth;
+  const cy=Math.random()*window.innerHeight*.6+window.innerHeight*.1;
+  const cols=['#f5c842','#f06fa0','#5de8d8','#b8a9f5','#ffffff'];
+  const col=cols[Math.floor(Math.random()*cols.length)];
+  for(let i=0;i<30;i++){
+    const el=document.createElement('div');
+    el.className='fw';
+    const angle=Math.random()*Math.PI*2;
+    const dist=Math.random()*120+40;
+    const sz=Math.random()*5+3;
+    const d=(Math.random()*.8+.6).toFixed(2);
+    el.style.cssText=`
+      left:${cx}px;top:${cy}px;
+      width:${sz}px;height:${sz}px;
+      background:${col};
+      box-shadow:0 0 6px ${col};
+      --tx:${(Math.cos(angle)*dist).toFixed(0)}px;
+      --ty:${(Math.sin(angle)*dist).toFixed(0)}px;
+      --d:${d}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),(parseFloat(d)+.1)*1000);
+  }
+}
+
+/* ════════════════════════════════════════
+   FAIL
+═══════════════════════════════════════ */
+function triggerFail(){
+  gameRunning = false;
+  cancelAnimationFrame(rafID);
+
+  const caught = lettersShown;
+  document.getElementById('fail-caught').textContent =
+    caught===0
+      ? 'You caught no stars this time.'
+      : `You revealed ${caught} of 10 letter${caught>1?'s':''}.`;
+
+  setTimeout(()=>{
+    document.getElementById('fail-screen').classList.remove('hidden');
+    document.getElementById('fail-screen').classList.add('fade-in');
+  },400);
+}
+
+/* ════════════════════════════════════════
+   START GAME
+═══════════════════════════════════════ */
+function startGame(){
+  // reset state
+  stars=[];sparks=[];
+  lettersShown=0;score=0;
+  spawnInterval=1600;spawnTimer=0;lastTS=0;
+
+  document.getElementById('hud-timer').classList.remove('danger');
+  document.getElementById('s-val').textContent='0';
+  document.getElementById('prog-bar').style.width='0%';
+
+  // show HUD + reveal
+  document.getElementById('hud').style.display='flex';
+  document.getElementById('reveal-wrap').style.display='block';
+
+  buildSlots();
+
+  // resize canvas
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  gameRunning = true;
+  startTimer();
+  rafID = requestAnimationFrame(loop);
+}
+
+/* ════════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded',()=>{
+  canvas = document.getElementById('canvas');
+  ctx    = canvas.getContext('2d');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  window.addEventListener('resize',()=>{
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+
+  canvas.addEventListener('click', handleCanvasClick);
+  canvas.addEventListener('touchstart', e=>{
+    e.preventDefault();
+    const t = e.touches[0];
+    handleCanvasClick({clientX:t.clientX,clientY:t.clientY});
+  },{passive:false});
+
+  /* ── Button wiring ── */
+  document.getElementById('btn-start').addEventListener('click',()=>{
+    const ss = document.getElementById('start-screen');
+    ss.classList.add('fade-out');
+    setTimeout(()=>{ss.classList.add('hidden'); startGame();},700);
+  });
+
+  function restartFromWin(){
+    const ws = document.getElementById('win-screen');
+    ws.classList.add('hidden');ws.classList.remove('fade-in');
+    startGame();
+  }
+  function restartFromFail(){
+    const fs = document.getElementById('fail-screen');
+    fs.classList.add('hidden');fs.classList.remove('fade-in');
+    startGame();
+  }
+
+  document.getElementById('btn-replay-win').addEventListener('click',restartFromWin);
+  document.getElementById('btn-retry').addEventListener('click',restartFromFail);
+});
+</script>
+</body>
+</html>
